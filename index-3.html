@@ -1,0 +1,1514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<title>M/S M.T TRADERS</title>
+<meta name="theme-color" content="#0F5257" />
+<link rel="icon" href="data:," />
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@18.3.1",
+    "react-dom/client": "https://esm.sh/react-dom@18.3.1/client",
+    "lucide-react": "https://esm.sh/lucide-react@0.383.0?external=react&deps=react@18.3.1"
+  }
+}
+</script>
+<script src="https://unpkg.com/@babel/standalone@7/babel.min.js"></script>
+</head>
+<body style="margin:0;">
+<div id="root"></div>
+
+<script type="text/babel" data-type="module" data-presets="react">
+import React, { useState, useEffect, useCallback, useMemo, useRef, createContext, useContext } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  Search, ArrowLeft, Wallet, Receipt, Store, ShoppingCart, ClipboardList,
+  TrendingDown, Pill, NotebookPen, PackageSearch, Plus, Pencil, Trash2,
+  X, CheckCircle2, Circle, ChevronRight, Loader2, Menu, Check, RefreshCw,
+  Code2, Mail, Info, Globe, Heart, Phone, Users, TrendingUp,
+} from "lucide-react";
+
+/* ---------- storage keys ---------- */
+const STORAGE_KEYS = {
+  shopInfo: "shop-info",
+  bkashBalance: "bkash-balance",
+  bkashDue: "bkash-due",
+  productSales: "product-sales",
+  productDue: "product-due",
+  expenses: "expenses",
+  medicineSales: "medicine-sales",
+  medicineDue: "medicine-due",
+  medicineStock: "medicine-stock",
+};
+const LANG_KEY = "app-lang";
+
+/* ---------- language dictionary ---------- */
+const STRINGS = {
+  en: {
+    search_placeholder: "Search — name, date or note...",
+    no_results: "No results found",
+    loading: "Loading...",
+    empty_state: "No entries yet",
+    view_all: "View all",
+    date: "Date", save: "Save", cancel: "Cancel", note: "Note", note_optional: "Note (optional)",
+    edit: "Edit", delete: "Delete", delete_confirm: "Delete this?", yes: "Yes", no: "No",
+    toast_saved: "Saved ✓",
+    toast_save_failed: "Save failed — check your internet and try again",
+    toast_data_loaded: "Saved data loaded ✓",
+    toast_added_to_medicine_sales: "Added to medicine sales ✓",
+    toast_added_to_product_sales: "Added to product sales ✓",
+    brand_tagline: "West Babukhan · Rangpur",
+    today_summary_title: "Today's Overview",
+    today_sales: "Today's Sales",
+    today_expense: "Today's Expense",
+    latest_balance: "Latest Balance",
+    total_due: "Total Due",
+    tile_bkashBalance_label: "Bkash / Nagad", tile_bkashBalance_sub: "Daily Total Balance",
+    tile_bkashDue_label: "Bkash / Nagad Due", tile_bkashDue_sub: "Due Accounts",
+    tile_shopInfo_label: "Shop Info", tile_shopInfo_sub: "About",
+    tile_productSales_label: "Product Sales", tile_productSales_sub: "Daily Sales",
+    tile_productDue_label: "Product Due", tile_productDue_sub: "Due Accounts",
+    tile_expenses_label: "Expenses", tile_expenses_sub: "Daily Expense",
+    tile_medicineSales_label: "Medicine Sales", tile_medicineSales_sub: "Daily Sales",
+    tile_medicineDue_label: "Medicine Due", tile_medicineDue_sub: "Due Accounts",
+    tile_medicineStock_label: "Medicine Stock", tile_medicineStock_sub: "Stock List",
+    cfg_bkashDue_title: "Bkash / Nagad Due", cfg_bkashDue_note: "Due details", cfg_bkashDue_amount: "Amount", cfg_bkashDue_add: "Add New Due",
+    cfg_productSales_title: "Product Sales", cfg_productSales_name: "Product Name", cfg_productSales_amount: "Sale Price", cfg_productSales_add: "Add Sale",
+    cfg_productDue_title: "Product Due", cfg_productDue_note: "Due details", cfg_productDue_amount: "Amount", cfg_productDue_add: "Add New Due",
+    cfg_expenses_title: "Expenses", cfg_expenses_name: "Expense Item", cfg_expenses_amount: "Cost", cfg_expenses_add: "Add Expense",
+    cfg_medicineSales_title: "Medicine Sales", cfg_medicineSales_name: "Medicine Name", cfg_medicineSales_amount: "Sale Price", cfg_medicineSales_add: "Add Sale",
+    cfg_medicineDue_title: "Medicine Due", cfg_medicineDue_note: "Due details", cfg_medicineDue_amount: "Amount", cfg_medicineDue_add: "Add New Due",
+    stat_total_due: "Total Due", stat_paid: "Paid", stat_grand_total: "Grand Total",
+    filter_all: "All", filter_unpaid: "Due", filter_paid: "Paid",
+    entry_type_label: "Entry Type", entry_type_item: "As Item", entry_type_total: "Daily Total",
+    daily_total_label: "Today's Total Sale", daily_total_name: "Daily Total Sale",
+    boss_paid_btn: "Given to Boss", boss_unpaid_btn: "Give to Boss",
+    paid_stamp: "Paid", due_stamp: "Due", due_paid_note_prefix: "Due settled",
+    balance_total_shortage: "Total Shortage", balance_due_outstanding: "Due (Bkash/Nagad)",
+    balance_due_recent: "Recent Bkash / Nagad Due",
+    balance_shortage_pill: "Shortage",
+    balance_add_title: "Add New Balance", balance_edit_title: "Edit Entry",
+    balance_amount_label: "Total Balance (Bkash + Nagad combined)", balance_shortage_label: "Shortage",
+    stock_search_placeholder: "Search medicine name...", stock_total: "Total Medicines", stock_types_suffix: "types",
+    stock_add_title: "Add New Medicine", stock_edit_title: "Edit Medicine",
+    stock_name_label: "Medicine Name", stock_name_placeholder: "e.g. Napa Extra",
+    stock_qty_label: "Quantity (Stock)", stock_price_label: "Price (per unit)", stock_qty_prefix: "Stock:",
+    info_hint: "Write something about your shop — address, hours, special notes, etc.",
+    info_placeholder: "e.g. M/S M.T TRADERS, West Babukhan, Rangpur. Open daily 8 AM to 10 PM.",
+    menu_title: "Menu", menu_shop_info: "Shop Info", menu_developer: "About Developer",
+    menu_language: "Language", menu_refresh: "Refresh Data",
+    dev_header: "About The Developer",
+    dev_developed_by_label: "Developed by", dev_category_label: "Category",
+    dev_category_value: "Digital Solutions & Software Development",
+    dev_welcome_title: "Welcome!",
+    dev_welcome_text: "Thank you for using this application. I am dedicated to creating smart, user-friendly, and powerful mobile applications to enhance your daily digital experience.",
+    dev_feedback_text: "Your feedback helps us improve and grow continuously.",
+    dev_contact_title: "Get in Touch",
+    dev_support_email_label: "Support Email", dev_app_version_label: "App Version",
+    dev_copyright: "© 2026 Rasedujjaman Shifat. All rights reserved.",
+    dev_extra_tagline: "Built with care for local businesses in Bangladesh 🇧🇩",
+    dev_extra_note: "This app runs entirely on your device — your business data stays private.",
+    add_title: "Add",
+    shopcode_title: "Sync Your Shop",
+    shopcode_hint: "Create a secret code for your shop, or enter your existing one to see the same data on this phone.",
+    shopcode_placeholder: "e.g. mttraders2026",
+    shopcode_continue: "Continue",
+    shopcode_note: "Use the exact same code on every phone to see the same data. Keep it private.",
+    shopcode_menu_row: "Shop Sync Code",
+    shopcode_current: "Current Code",
+    shopcode_change_hint: "Enter a different code to switch shops, or share this one with your other phone to sync.",
+    shopcode_save: "Save & Switch",
+    shopcode_syncing: "Connecting to your shop's data...",
+    balance_profit_label: "Profit", balance_profit_pill: "Profit", balance_total_profit: "Total Profit",
+    due_person_name_label: "Person's Name", due_person_name_placeholder: "e.g. Karim Mia",
+    due_item_label: "What was taken", due_item_placeholder: "e.g. 2 sacks of rice",
+    due_phone_label: "Phone Number (optional)", due_phone_placeholder: "e.g. 01xxxxxxxxx",
+    due_folders_title: "People", due_folder_entries: "entries", due_folder_all_settled: "All settled",
+    due_folder_filter_owing: "Owing", due_folder_filter_all: "All",
+    due_no_people: "No due accounts yet",
+    due_add_person_first: "Add a name to get started",
+    cash_in_hand: "Cash in Hand", given_to_boss_total: "Given to Boss",
+    call_action: "Call",
+  },
+  bn: {
+    search_placeholder: "খুঁজুন — নাম, তারিখ বা বিবরণ...",
+    no_results: "কোনো ফলাফল পাওয়া যায়নি",
+    loading: "লোড হচ্ছে...",
+    empty_state: "এখনো কোনো তথ্য যোগ করা হয়নি",
+    view_all: "সব দেখুন",
+    date: "তারিখ", save: "সংরক্ষণ করুন", cancel: "বাতিল", note: "নোট", note_optional: "নোট (ঐচ্ছিক)",
+    edit: "সম্পাদনা", delete: "মুছুন", delete_confirm: "মুছে ফেলবেন?", yes: "হ্যাঁ", no: "না",
+    toast_saved: "সংরক্ষিত হয়েছে ✓",
+    toast_save_failed: "সংরক্ষণ ব্যর্থ হয়েছে, ইন্টারনেট চেক করে আবার চেষ্টা করুন",
+    toast_data_loaded: "সংরক্ষিত তথ্য লোড করা হয়েছে ✓",
+    toast_added_to_medicine_sales: "ঔষধ বিক্রিতে যোগ হয়েছে ✓",
+    toast_added_to_product_sales: "পণ্য বিক্রিতে যোগ হয়েছে ✓",
+    brand_tagline: "পশ্চিম বাবুখাঁ · রংপুর",
+    today_summary_title: "আজকের হিসাব",
+    today_sales: "আজকের বিক্রি",
+    today_expense: "আজকের ব্যয়",
+    latest_balance: "সর্বশেষ ব্যালেন্স",
+    total_due: "সর্বমোট বাকি",
+    tile_bkashBalance_label: "Bkash / Nagad", tile_bkashBalance_sub: "দৈনিক মোট ব্যালেন্স",
+    tile_bkashDue_label: "Bkash / Nagad বাকি", tile_bkashDue_sub: "বাকির হিসাব",
+    tile_shopInfo_label: "দোকানের পরিচিতি", tile_shopInfo_sub: "তথ্য",
+    tile_productSales_label: "পণ্য বিক্রি", tile_productSales_sub: "দৈনিক বিক্রয়",
+    tile_productDue_label: "পণ্য বাকি", tile_productDue_sub: "বাকির হিসাব",
+    tile_expenses_label: "ব্যয়", tile_expenses_sub: "দৈনিক খরচ",
+    tile_medicineSales_label: "ঔষধ বিক্রি", tile_medicineSales_sub: "দৈনিক বিক্রয়",
+    tile_medicineDue_label: "ঔষধ বাকি", tile_medicineDue_sub: "বাকির হিসাব",
+    tile_medicineStock_label: "ঔষধ স্টক", tile_medicineStock_sub: "স্টক তালিকা",
+    cfg_bkashDue_title: "Bkash / Nagad বাকি", cfg_bkashDue_note: "বাকির বিবরণ", cfg_bkashDue_amount: "পরিমাণ", cfg_bkashDue_add: "নতুন বাকি যোগ করুন",
+    cfg_productSales_title: "পণ্য বিক্রি", cfg_productSales_name: "পণ্যের নাম", cfg_productSales_amount: "বিক্রয় মূল্য", cfg_productSales_add: "বিক্রয় যোগ করুন",
+    cfg_productDue_title: "পণ্য বাকি", cfg_productDue_note: "বাকির বিবরণ", cfg_productDue_amount: "পরিমাণ", cfg_productDue_add: "নতুন বাকি যোগ করুন",
+    cfg_expenses_title: "ব্যয়", cfg_expenses_name: "খাতের নাম", cfg_expenses_amount: "খরচ", cfg_expenses_add: "খরচ যোগ করুন",
+    cfg_medicineSales_title: "ঔষধ বিক্রি", cfg_medicineSales_name: "ঔষধের নাম", cfg_medicineSales_amount: "বিক্রয় মূল্য", cfg_medicineSales_add: "বিক্রয় যোগ করুন",
+    cfg_medicineDue_title: "ঔষধ বাকি", cfg_medicineDue_note: "বাকির বিবরণ", cfg_medicineDue_amount: "পরিমাণ", cfg_medicineDue_add: "নতুন বাকি যোগ করুন",
+    stat_total_due: "মোট বাকি", stat_paid: "পরিশোধিত", stat_grand_total: "সর্বমোট",
+    filter_all: "সব", filter_unpaid: "বাকি", filter_paid: "পরিশোধিত",
+    entry_type_label: "এন্ট্রির ধরন", entry_type_item: "আইটেম আকারে", entry_type_total: "দৈনিক মোট",
+    daily_total_label: "দিনের মোট বিক্রয়", daily_total_name: "দৈনিক মোট বিক্রি",
+    boss_paid_btn: "বসকে দেওয়া হয়েছে", boss_unpaid_btn: "বসকে দিন",
+    paid_stamp: "পরিশোধিত", due_stamp: "বাকি", due_paid_note_prefix: "বাকি পরিশোধ",
+    balance_total_shortage: "সর্বমোট ঘাটতি", balance_due_outstanding: "বাকি (Bkash/Nagad)",
+    balance_due_recent: "Bkash / Nagad বাকির সাম্প্রতিক তথ্য",
+    balance_shortage_pill: "ঘাটতি",
+    balance_add_title: "নতুন ব্যালেন্স যোগ করুন", balance_edit_title: "সম্পাদনা করুন",
+    balance_amount_label: "মোট ব্যালেন্স (Bkash + Nagad একসাথে)", balance_shortage_label: "ঘাটতি",
+    stock_search_placeholder: "ঔষধের নাম দিয়ে খুঁজুন...", stock_total: "মোট ঔষধ", stock_types_suffix: "ধরন",
+    stock_add_title: "নতুন ঔষধ যোগ করুন", stock_edit_title: "সম্পাদনা করুন",
+    stock_name_label: "ঔষধের নাম", stock_name_placeholder: "যেমনঃ নাপা এক্সট্রা",
+    stock_qty_label: "পরিমাণ (স্টক)", stock_price_label: "মূল্য (প্রতি একক)", stock_qty_prefix: "স্টক:",
+    info_hint: "দোকান সম্পর্কে কিছু লিখুন — ঠিকানা, সময়সূচি, বিশেষ বার্তা ইত্যাদি।",
+    info_placeholder: "যেমনঃ M/S M.T TRADERS, পশ্চিম বাবুখাঁ, রংপুর। প্রতিদিন সকাল ৮টা থেকে রাত ১০টা পর্যন্ত খোলা।",
+    menu_title: "মেনু", menu_shop_info: "দোকানের পরিচিতি", menu_developer: "ডেভেলপার সম্পর্কে",
+    menu_language: "ভাষা", menu_refresh: "তথ্য রিফ্রেশ করুন",
+    dev_header: "ডেভেলপার সম্পর্কে",
+    dev_developed_by_label: "তৈরি করেছেন", dev_category_label: "বিভাগ",
+    dev_category_value: "ডিজিটাল সলিউশন ও সফটওয়্যার ডেভেলপমেন্ট",
+    dev_welcome_title: "স্বাগতম!",
+    dev_welcome_text: "এই অ্যাপ্লিকেশন ব্যবহার করার জন্য ধন্যবাদ। আপনার দৈনন্দিন ডিজিটাল অভিজ্ঞতা আরও সহজ করতে আমি স্মার্ট, ব্যবহার-বান্ধব ও শক্তিশালী মোবাইল অ্যাপ্লিকেশন তৈরিতে নিবেদিত।",
+    dev_feedback_text: "আপনার মতামত আমাদের ক্রমাগত উন্নতি করতে সাহায্য করে।",
+    dev_contact_title: "যোগাযোগ করুন",
+    dev_support_email_label: "সাপোর্ট ইমেইল", dev_app_version_label: "অ্যাপ ভার্সন",
+    dev_copyright: "© ২০২৬ রাশেদুজ্জামান সিফাত। সর্বস্বত্ব সংরক্ষিত।",
+    dev_extra_tagline: "বাংলাদেশের স্থানীয় ব্যবসার জন্য যত্ন সহকারে তৈরি 🇧🇩",
+    dev_extra_note: "এই অ্যাপ সম্পূর্ণভাবে আপনার ডিভাইসে চলে — আপনার ব্যবসার তথ্য ব্যক্তিগতই থাকে।",
+    add_title: "যোগ করুন",
+    shopcode_title: "দোকান সিঙ্ক করুন",
+    shopcode_hint: "আপনার দোকানের জন্য একটা গোপন কোড তৈরি করুন, অথবা আগের কোডটা দিন — একই তথ্য এই ফোনেও দেখতে পাবেন।",
+    shopcode_placeholder: "যেমনঃ mttraders2026",
+    shopcode_continue: "চালিয়ে যান",
+    shopcode_note: "একই তথ্য দেখতে প্রতিটা ফোনে একদম একই কোড ব্যবহার করুন। কোডটা গোপন রাখুন।",
+    shopcode_menu_row: "দোকান সিঙ্ক কোড",
+    shopcode_current: "বর্তমান কোড",
+    shopcode_change_hint: "অন্য কোড দিলে ভিন্ন দোকানে চলে যাবেন, অথবা এই কোডটা অন্য ফোনে দিয়ে সিঙ্ক করুন।",
+    shopcode_save: "সংরক্ষণ ও পরিবর্তন",
+    shopcode_syncing: "আপনার দোকানের তথ্যের সাথে সংযোগ করা হচ্ছে...",
+    balance_profit_label: "লাভ", balance_profit_pill: "লাভ", balance_total_profit: "সর্বমোট লাভ",
+    due_person_name_label: "ব্যক্তির নাম", due_person_name_placeholder: "যেমনঃ করিম মিয়া",
+    due_item_label: "কী বাকি নিলেন", due_item_placeholder: "যেমনঃ ২ বস্তা চাল",
+    due_phone_label: "ফোন নম্বর (ঐচ্ছিক)", due_phone_placeholder: "যেমনঃ ০১xxxxxxxxx",
+    due_folders_title: "ব্যক্তিগণ", due_folder_entries: "টি এন্ট্রি", due_folder_all_settled: "সব পরিশোধিত",
+    due_folder_filter_owing: "বাকি আছে", due_folder_filter_all: "সব",
+    due_no_people: "এখনো কোনো বাকির হিসাব নেই",
+    due_add_person_first: "শুরু করতে একটা নাম যোগ করুন",
+    cash_in_hand: "হাতে থাকা টাকা", given_to_boss_total: "বসকে দেওয়া হয়েছে",
+    call_action: "কল করুন",
+  },
+};
+
+const LangContext = createContext({ lang: "en", t: (k) => k });
+function useLang() { return useContext(LangContext); }
+
+/* ---------- helpers ---------- */
+const toBn = (val) => String(val); // numbers stay in English digits by request
+const EN_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const BN_MONTHS = ["জানুয়ারি","ফেব্রুয়ারি","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টেম্বর","অক্টোবর","নভেম্বর","ডিসেম্বর"];
+const fmtDate = (s, lang) => {
+  if (!s) return "";
+  const d = new Date(s + "T00:00:00");
+  if (isNaN(d)) return s;
+  const months = lang === "bn" ? BN_MONTHS : EN_MONTHS;
+  return `${toBn(d.getDate())} ${months[d.getMonth()]}, ${toBn(d.getFullYear())}`;
+};
+const fmtTaka = (n) => "৳" + toBn(Number(n || 0).toLocaleString("en-US"));
+const todayStr = () => new Date().toISOString().slice(0, 10);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+async function loadKey(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+async function saveKey(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/* ---------- config ---------- */
+const TILES = [
+  { key: "bkashBalance", icon: Wallet, tone: "teal" },
+  { key: "bkashDue", icon: Receipt, tone: "rust" },
+  { key: "shopInfo", icon: Store, tone: "brass" },
+  { key: "productSales", icon: ShoppingCart, tone: "teal" },
+  { key: "productDue", icon: ClipboardList, tone: "rust" },
+  { key: "expenses", icon: TrendingDown, tone: "brass" },
+  { key: "medicineSales", icon: Pill, tone: "teal" },
+  { key: "medicineDue", icon: NotebookPen, tone: "rust" },
+  { key: "medicineStock", icon: PackageSearch, tone: "brass" },
+];
+
+const LEDGER_CONFIG = {
+  productSales: { titleKey: "cfg_productSales_title", tone: "teal", nameField: true, nameLabelKey: "cfg_productSales_name", amountLabelKey: "cfg_productSales_amount", hasPaid: false, groupTotal: true, dayPaidToggle: true, allowDailyTotalEntry: true, netOfPaid: true, addLabelKey: "cfg_productSales_add" },
+  expenses: { titleKey: "cfg_expenses_title", tone: "brass", nameField: true, nameLabelKey: "cfg_expenses_name", amountLabelKey: "cfg_expenses_amount", hasPaid: false, groupTotal: true, addLabelKey: "cfg_expenses_add" },
+  medicineSales: { titleKey: "cfg_medicineSales_title", tone: "teal", nameField: true, nameLabelKey: "cfg_medicineSales_name", amountLabelKey: "cfg_medicineSales_amount", hasPaid: false, groupTotal: true, dayPaidToggle: true, allowDailyTotalEntry: true, netOfPaid: true, addLabelKey: "cfg_medicineSales_add" },
+};
+
+const DUE_CONFIG = {
+  bkashDue: { titleKey: "cfg_bkashDue_title", tone: "rust", amountLabelKey: "cfg_bkashDue_amount", addLabelKey: "cfg_bkashDue_add" },
+  productDue: { titleKey: "cfg_productDue_title", tone: "rust", amountLabelKey: "cfg_productDue_amount", addLabelKey: "cfg_productDue_add" },
+  medicineDue: { titleKey: "cfg_medicineDue_title", tone: "rust", amountLabelKey: "cfg_medicineDue_amount", addLabelKey: "cfg_medicineDue_add" },
+};
+
+/* ---------- logo ---------- */
+function Logo({ size = 52 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="M.T Traders logo">
+      <defs>
+        <linearGradient id="mttLogoGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#F2C879" />
+          <stop offset="1" stopColor="#C98A3E" />
+        </linearGradient>
+      </defs>
+      <circle cx="32" cy="32" r="31" fill="url(#mttLogoGrad)" stroke="rgba(255,255,255,0.4)" strokeWidth="1.5" />
+      <path d="M18 41c1-9 6.5-15 14-15s13 6 14 15" stroke="#0A3A3E" strokeWidth="2.6" strokeLinecap="round" fill="none" />
+      <ellipse cx="32" cy="41.5" rx="15.5" ry="3.6" fill="#0A3A3E" opacity="0.14" />
+      <text x="32" y="29" textAnchor="middle" fontFamily="'Tiro Bangla', serif" fontSize="16" fill="#0A3A3E" fontWeight="700">MT</text>
+    </svg>
+  );
+}
+
+/* ---------- small components ---------- */
+function StatChip({ label, value, tone, wide }) {
+  return (
+    <div className={`mtt-stat-chip tone-${tone} ${wide ? "wide" : ""}`}>
+      <span className="mtt-stat-label">{label}</span>
+      <span className="mtt-stat-value">{value}</span>
+    </div>
+  );
+}
+
+function EmptyState({ addLabel, onAdd }) {
+  const { t } = useLang();
+  return (
+    <div className="mtt-empty">
+      <p>{t("empty_state")}</p>
+      <button onClick={onAdd}><Plus size={16} /> {addLabel}</button>
+    </div>
+  );
+}
+
+function EntryCard({ entry, cfg, onEdit, onDelete, confirm, onConfirmYes, onConfirmNo, onTogglePaid }) {
+  const { t, lang } = useLang();
+  return (
+    <div className={`mtt-entry-card ${entry.paid ? "is-paid" : ""}`}>
+      <div className="mtt-entry-main">
+        <div className="mtt-entry-top">
+          {!cfg.groupTotal && <span className="mtt-entry-date">{fmtDate(entry.date, lang)}</span>}
+          {entry.type && <span className="mtt-entry-type">{entry.type}</span>}
+          {cfg.hasPaid && (
+            <span className={`mtt-stamp ${entry.paid ? "paid" : "due"}`}>{entry.paid ? t("paid_stamp") : t("due_stamp")}</span>
+          )}
+        </div>
+        {entry.name && <div className="mtt-entry-name">{entry.name}</div>}
+        {entry.note && <div className="mtt-entry-note">{entry.note}</div>}
+      </div>
+      <div className="mtt-entry-side">
+        <span className="mtt-entry-amount">{fmtTaka(entry.amount)}</span>
+        <div className="mtt-entry-actions">
+          {onTogglePaid && (
+            <button onClick={onTogglePaid} title={t("paid_stamp")} aria-label={t("paid_stamp")}>
+              {entry.paid ? <CheckCircle2 size={18} /> : <Circle size={18} />}
+            </button>
+          )}
+          <button onClick={onEdit} aria-label={t("edit")}><Pencil size={16} /></button>
+          <button onClick={onDelete} aria-label={t("delete")}><Trash2 size={16} /></button>
+        </div>
+      </div>
+      {confirm && (
+        <div className="mtt-confirm-row">
+          <span>{t("delete_confirm")}</span>
+          <button onClick={onConfirmYes}>{t("yes")}</button>
+          <button onClick={onConfirmNo}>{t("no")}</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function LedgerSection({ cfg, entries, onChange, onPaidTransition, extraTopStat }) {
+  const { t, lang } = useLang();
+  const title = t(cfg.titleKey);
+  const nameLabel = cfg.nameLabelKey ? t(cfg.nameLabelKey) : null;
+  const amountLabel = t(cfg.amountLabelKey);
+  const noteLabel = cfg.noteLabelKey ? t(cfg.noteLabelKey) : null;
+  const addLabel = t(cfg.addLabelKey);
+
+  const [filter, setFilter] = useState("all");
+  const [formOpen, setFormOpen] = useState(false);
+  const [editId, setEditId] = useState(null);
+  const [confirmId, setConfirmId] = useState(null);
+  const blankForm = () => ({ date: todayStr(), name: "", type: "", amount: "", note: "", isTotal: false });
+  const [f, setF] = useState(blankForm());
+
+  function openAdd() { setF(blankForm()); setEditId(null); setFormOpen(true); }
+  function openEdit(e) { setF({ date: e.date, name: e.name || "", type: e.type || "", amount: String(e.amount), note: e.note || "", isTotal: !!e.isTotal }); setEditId(e.id); setFormOpen(true); }
+  function closeForm() { setFormOpen(false); setEditId(null); }
+
+  function save() {
+    if (!f.date || f.amount === "" || isNaN(Number(f.amount))) return;
+    const finalName = cfg.allowDailyTotalEntry && f.isTotal ? t("daily_total_name") : f.name.trim();
+    if (cfg.nameField && !(cfg.allowDailyTotalEntry && f.isTotal) && !finalName) return;
+    let next;
+    if (editId) {
+      next = entries.map((e) => (e.id === editId ? { ...e, date: f.date, name: finalName, type: f.type, amount: Number(f.amount), note: f.note.trim(), isTotal: !!f.isTotal } : e));
+    } else {
+      const newEntry = { id: uid(), date: f.date, name: finalName, type: f.type, amount: Number(f.amount), note: f.note.trim(), paid: false, isTotal: !!f.isTotal };
+      next = [newEntry, ...entries];
+    }
+    onChange(next);
+    closeForm();
+  }
+
+  function remove(id) { onChange(entries.filter((e) => e.id !== id)); setConfirmId(null); }
+
+  function togglePaid(id) {
+    const target = entries.find((e) => e.id === id);
+    if (!target) return;
+    const nowPaid = !target.paid;
+    onChange(entries.map((e) => (e.id === id ? { ...e, paid: nowPaid } : e)));
+    if (nowPaid && onPaidTransition) onPaidTransition(target);
+  }
+
+  function toggleDayPaid(date, items) {
+    const allPaid = items.every((it) => it.paid);
+    const nextPaid = !allPaid;
+    const idsOnDate = new Set(items.map((it) => it.id));
+    onChange(entries.map((e) => (idsOnDate.has(e.id) ? { ...e, paid: nextPaid } : e)));
+  }
+
+  const sorted = useMemo(() => [...entries].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id)), [entries]);
+  const filtered = useMemo(() => {
+    if (!cfg.hasPaid || filter === "all") return sorted;
+    return sorted.filter((e) => (filter === "paid" ? e.paid : !e.paid));
+  }, [sorted, filter, cfg.hasPaid]);
+
+  const grandTotal = useMemo(() => entries.reduce((s, e) => s + Number(e.amount || 0), 0), [entries]);
+  const unpaidTotal = useMemo(() => entries.filter((e) => !e.paid).reduce((s, e) => s + Number(e.amount || 0), 0), [entries]);
+  const paidTotal = useMemo(() => entries.filter((e) => e.paid).reduce((s, e) => s + Number(e.amount || 0), 0), [entries]);
+
+  const groups = useMemo(() => {
+    if (!cfg.groupTotal) return null;
+    const map = new Map();
+    filtered.forEach((e) => {
+      if (!map.has(e.date)) map.set(e.date, []);
+      map.get(e.date).push(e);
+    });
+    return Array.from(map.entries());
+  }, [filtered, cfg.groupTotal]);
+
+  return (
+    <>
+      <div className="mtt-stats-row">
+        {extraTopStat && <StatChip label={extraTopStat.label} value={extraTopStat.value} tone={extraTopStat.tone || cfg.tone} wide />}
+        {cfg.hasPaid ? (
+          <>
+            <StatChip label={t("stat_total_due")} value={fmtTaka(unpaidTotal)} tone="rust" />
+            <StatChip label={t("stat_paid")} value={fmtTaka(paidTotal)} tone="success" />
+          </>
+        ) : cfg.netOfPaid ? (
+          <>
+            <StatChip label={t("cash_in_hand")} value={fmtTaka(unpaidTotal)} tone={cfg.tone} />
+            <StatChip label={t("given_to_boss_total")} value={fmtTaka(paidTotal)} tone="success" />
+          </>
+        ) : cfg.groupTotal ? (
+          <StatChip label={t("stat_grand_total")} value={fmtTaka(grandTotal)} tone={cfg.tone} wide />
+        ) : (
+          <StatChip label={t("latest_balance")} value={sorted[0] ? fmtTaka(sorted[0].amount) : "৳0"} tone={cfg.tone} wide />
+        )}
+      </div>
+
+      {cfg.hasPaid && (
+        <div className="mtt-filter-row">
+          {["all", "unpaid", "paid"].map((k) => (
+            <button key={k} className={`mtt-filter-btn ${filter === k ? "active" : ""}`} onClick={() => setFilter(k)}>
+              {k === "all" ? t("filter_all") : k === "unpaid" ? t("filter_unpaid") : t("filter_paid")}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div className="mtt-list">
+        {filtered.length === 0 && <EmptyState addLabel={addLabel} onAdd={openAdd} />}
+
+        {cfg.groupTotal
+          ? groups.map(([date, items]) => {
+              const dayPaid = cfg.dayPaidToggle && items.length > 0 && items.every((it) => it.paid);
+              return (
+                <div key={date} className="mtt-date-group">
+                  <div className="mtt-date-heading">
+                    <span>{fmtDate(date, lang)}</span>
+                    <div className="mtt-date-heading-right">
+                      <span className="mtt-date-total">{fmtTaka(items.reduce((s, e) => s + Number(e.amount || 0), 0))}</span>
+                      {cfg.dayPaidToggle && (
+                        <button className={`mtt-day-paid-btn ${dayPaid ? "is-paid" : ""}`} onClick={() => toggleDayPaid(date, items)}>
+                          {dayPaid ? <CheckCircle2 size={13} /> : <Circle size={13} />} {dayPaid ? t("boss_paid_btn") : t("boss_unpaid_btn")}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  {items.map((e) => (
+                    <EntryCard key={e.id} entry={e} cfg={cfg} onEdit={() => openEdit(e)} onDelete={() => setConfirmId(e.id)} confirm={confirmId === e.id} onConfirmYes={() => remove(e.id)} onConfirmNo={() => setConfirmId(null)} />
+                  ))}
+                </div>
+              );
+            })
+          : filtered.map((e) => (
+              <EntryCard key={e.id} entry={e} cfg={cfg} onEdit={() => openEdit(e)} onDelete={() => setConfirmId(e.id)} confirm={confirmId === e.id} onConfirmYes={() => remove(e.id)} onConfirmNo={() => setConfirmId(null)} onTogglePaid={cfg.hasPaid ? () => togglePaid(e.id) : undefined} />
+            ))}
+      </div>
+
+      <button className="mtt-fab" onClick={openAdd} aria-label={addLabel}><Plus size={22} /></button>
+
+      {formOpen && (
+        <div className="mtt-sheet-backdrop" onClick={closeForm}>
+          <div className="mtt-sheet" onClick={(ev) => ev.stopPropagation()}>
+            <div className="mtt-sheet-handle" />
+            <h3>{editId ? t("edit") : addLabel}</h3>
+            {cfg.allowDailyTotalEntry && (
+              <label>{t("entry_type_label")}
+                <div className="mtt-type-toggle">
+                  <button type="button" className={!f.isTotal ? "active" : ""} onClick={() => setF({ ...f, isTotal: false })}>{t("entry_type_item")}</button>
+                  <button type="button" className={f.isTotal ? "active" : ""} onClick={() => setF({ ...f, isTotal: true })}>{t("entry_type_total")}</button>
+                </div>
+              </label>
+            )}
+            <label>{t("date")}
+              <input type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} />
+            </label>
+            {cfg.nameField && !(cfg.allowDailyTotalEntry && f.isTotal) && (
+              <label>{nameLabel}
+                <input type="text" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder={nameLabel} />
+              </label>
+            )}
+            <label>{cfg.allowDailyTotalEntry && f.isTotal ? t("daily_total_label") : amountLabel}
+              <input type="number" inputMode="decimal" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} placeholder="৳ 0" />
+            </label>
+            {noteLabel && (
+              <label>{noteLabel}
+                <textarea value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder={noteLabel} rows={2} />
+              </label>
+            )}
+            <div className="mtt-sheet-actions">
+              <button className="mtt-btn-secondary" onClick={closeForm}>{t("cancel")}</button>
+              <button className="mtt-btn-primary" onClick={save}>{t("save")}</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+function BalanceSection({ entries, onChange, dueEntries, onGotoDue }) {
+  const { t, lang } = useLang();
+  const [formOpen, setFormOpen] = useState(false);
+  const [editId, setEditId] = useState(null);
+  const [confirmId, setConfirmId] = useState(null);
+  const blankForm = () => ({ date: todayStr(), amount: "", shortage: "", profit: "", note: "" });
+  const [f, setF] = useState(blankForm());
+
+  function openAdd() { setF(blankForm()); setEditId(null); setFormOpen(true); }
+  function openEdit(e) { setF({ date: e.date, amount: String(e.amount), shortage: e.shortage ? String(e.shortage) : "", profit: e.profit ? String(e.profit) : "", note: e.note || "" }); setEditId(e.id); setFormOpen(true); }
+  function closeForm() { setFormOpen(false); setEditId(null); }
+
+  function save() {
+    if (!f.date || f.amount === "" || isNaN(Number(f.amount))) return;
+    const payload = { date: f.date, amount: Number(f.amount), shortage: Number(f.shortage) || 0, profit: Number(f.profit) || 0, note: f.note.trim() };
+    let next;
+    if (editId) next = entries.map((e) => (e.id === editId ? { ...e, ...payload } : e));
+    else next = [{ id: uid(), ...payload }, ...entries];
+    onChange(next);
+    closeForm();
+  }
+
+  function remove(id) { onChange(entries.filter((e) => e.id !== id)); setConfirmId(null); }
+
+  const sorted = useMemo(() => [...entries].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id)), [entries]);
+  const totalShortage = useMemo(() => entries.reduce((s, e) => s + Number(e.shortage || 0), 0), [entries]);
+  const totalProfit = useMemo(() => entries.reduce((s, e) => s + Number(e.profit || 0), 0), [entries]);
+  const recentDue = useMemo(() => [...(dueEntries || [])].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4), [dueEntries]);
+  const outstandingDue = useMemo(() => (dueEntries || []).filter((e) => !e.paid).reduce((s, e) => s + Number(e.amount || 0), 0), [dueEntries]);
+
+  return (
+    <>
+      <div className="mtt-stats-row">
+        <StatChip label={t("latest_balance")} value={sorted[0] ? fmtTaka(sorted[0].amount) : "৳0"} tone="teal" wide />
+      </div>
+      <div className="mtt-stats-row">
+        <StatChip label={t("balance_total_profit")} value={fmtTaka(totalProfit)} tone="success" />
+        <StatChip label={t("balance_total_shortage")} value={fmtTaka(totalShortage)} tone="rust" />
+      </div>
+      <div className="mtt-stats-row">
+        <StatChip label={t("balance_due_outstanding")} value={fmtTaka(outstandingDue)} tone="rust" wide />
+      </div>
+
+      {recentDue.length > 0 && (
+        <div className="mtt-linked-card">
+          <div className="mtt-linked-head">
+            <h4>{t("balance_due_recent")}</h4>
+            <button onClick={onGotoDue}>{t("view_all")} <ChevronRight size={14} /></button>
+          </div>
+          {recentDue.map((d) => (
+            <div key={d.id} className="mtt-linked-row">
+              <span className="mtt-linked-date">{d.personName || fmtDate(d.date, lang)}</span>
+              <span className={`mtt-stamp ${d.paid ? "paid" : "due"}`}>{d.paid ? t("paid_stamp") : t("due_stamp")}</span>
+              <span className="mtt-linked-amount">{fmtTaka(d.amount)}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="mtt-list">
+        {sorted.length === 0 && <EmptyState addLabel={t("balance_add_title")} onAdd={openAdd} />}
+        {sorted.map((e) => (
+          <div key={e.id} className="mtt-entry-card">
+            <div className="mtt-entry-main">
+              <div className="mtt-entry-top">
+                <span className="mtt-entry-date">{fmtDate(e.date, lang)}</span>
+                {Number(e.profit) > 0 && <span className="mtt-pill pill-profit"><TrendingUp size={11} /> {t("balance_profit_pill")} {fmtTaka(e.profit)}</span>}
+                {Number(e.shortage) > 0 && <span className="mtt-pill pill-shortage"><TrendingDown size={11} /> {t("balance_shortage_pill")} {fmtTaka(e.shortage)}</span>}
+              </div>
+              {e.note && <div className="mtt-entry-note">{e.note}</div>}
+            </div>
+            <div className="mtt-entry-side">
+              <span className="mtt-entry-amount">{fmtTaka(e.amount)}</span>
+              <div className="mtt-entry-actions">
+                <button onClick={() => openEdit(e)} aria-label={t("edit")}><Pencil size={16} /></button>
+                <button onClick={() => setConfirmId(e.id)} aria-label={t("delete")}><Trash2 size={16} /></button>
+              </div>
+            </div>
+            {confirmId === e.id && (
+              <div className="mtt-confirm-row">
+                <span>{t("delete_confirm")}</span>
+                <button onClick={() => remove(e.id)}>{t("yes")}</button>
+                <button onClick={() => setConfirmId(null)}>{t("no")}</button>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+
+      <button className="mtt-fab" onClick={openAdd} aria-label={t("balance_add_title")}><Plus size={22} /></button>
+
+      {formOpen && (
+        <div className="mtt-sheet-backdrop" onClick={closeForm}>
+          <div className="mtt-sheet" onClick={(ev) => ev.stopPropagation()}>
+            <div className="mtt-sheet-handle" />
+            <h3>{editId ? t("balance_edit_title") : t("balance_add_title")}</h3>
+            <label>{t("date")}
+              <input type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} />
+            </label>
+            <label>{t("balance_amount_label")}
+              <input type="number" inputMode="decimal" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} placeholder="৳ 0" />
+            </label>
+            <div className="mtt-dual-field">
+              <label>{t("balance_profit_label")}
+                <input type="number" inputMode="decimal" value={f.profit} onChange={(e) => setF({ ...f, profit: e.target.value })} placeholder="৳ 0" />
+              </label>
+              <label>{t("balance_shortage_label")}
+                <input type="number" inputMode="decimal" value={f.shortage} onChange={(e) => setF({ ...f, shortage: e.target.value })} placeholder="৳ 0" />
+              </label>
+            </div>
+            <label>{t("note_optional")}
+              <textarea value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder={t("note_optional")} rows={2} />
+            </label>
+            <div className="mtt-sheet-actions">
+              <button className="mtt-btn-secondary" onClick={closeForm}>{t("cancel")}</button>
+              <button className="mtt-btn-primary" onClick={save}>{t("save")}</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+function nameHash(s) {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return h;
+}
+const AVATAR_PALETTE = ["#0F5257", "#C1503F", "#C98A3E", "#3F8361", "#6C5CE7", "#D6336C", "#1D7A8C"];
+function avatarColor(name) {
+  return AVATAR_PALETTE[nameHash(name || "?") % AVATAR_PALETTE.length];
+}
+
+function PersonDueSection({ cfg, entries, onChange, onPaidTransition, extraTopStat }) {
+  const { t } = useLang();
+  const amountLabel = t(cfg.amountLabelKey);
+  const addLabel = t(cfg.addLabelKey);
+
+  const [selectedPerson, setSelectedPerson] = useState(null);
+  const [filter, setFilter] = useState("owing");
+  const [formOpen, setFormOpen] = useState(false);
+  const [editId, setEditId] = useState(null);
+  const [confirmId, setConfirmId] = useState(null);
+  const blankForm = () => ({ date: todayStr(), personName: selectedPerson || "", itemName: "", phone: "", amount: "" });
+  const [f, setF] = useState(blankForm());
+
+  function openAdd() { setF(blankForm()); setEditId(null); setFormOpen(true); }
+  function openEdit(e) { setF({ date: e.date, personName: e.personName || "", itemName: e.itemName || "", phone: e.phone || "", amount: String(e.amount) }); setEditId(e.id); setFormOpen(true); }
+  function closeForm() { setFormOpen(false); setEditId(null); }
+
+  function save() {
+    if (!f.date || f.amount === "" || isNaN(Number(f.amount)) || !f.personName.trim()) return;
+    let next;
+    if (editId) {
+      next = entries.map((e) => (e.id === editId ? { ...e, date: f.date, personName: f.personName.trim(), itemName: f.itemName.trim(), phone: f.phone.trim(), amount: Number(f.amount) } : e));
+    } else {
+      const newEntry = { id: uid(), date: f.date, personName: f.personName.trim(), itemName: f.itemName.trim(), phone: f.phone.trim(), amount: Number(f.amount), paid: false };
+      next = [newEntry, ...entries];
+    }
+    onChange(next);
+    closeForm();
+  }
+
+  function remove(id) { onChange(entries.filter((e) => e.id !== id)); setConfirmId(null); }
+
+  function togglePaid(id) {
+    const target = entries.find((e) => e.id === id);
+    if (!target) return;
+    const nowPaid = !target.paid;
+    onChange(entries.map((e) => (e.id === id ? { ...e, paid: nowPaid } : e)));
+    if (nowPaid && onPaidTransition) onPaidTransition(target);
+  }
+
+  const folders = useMemo(() => {
+    const map = new Map();
+    entries.forEach((e) => {
+      const key = (e.personName || "").trim().toLowerCase();
+      if (!key) return;
+      if (!map.has(key)) map.set(key, { key, name: e.personName.trim(), phone: "", entries: [] });
+      const rec = map.get(key);
+      rec.entries.push(e);
+      if (e.phone) rec.phone = e.phone;
+    });
+    let list = Array.from(map.values()).map((rec) => {
+      const due = rec.entries.filter((e) => !e.paid).reduce((s, e) => s + Number(e.amount || 0), 0);
+      const paidSum = rec.entries.filter((e) => e.paid).reduce((s, e) => s + Number(e.amount || 0), 0);
+      const lastDate = rec.entries.reduce((max, e) => (e.date > max ? e.date : max), "");
+      return { ...rec, due, paidSum, count: rec.entries.length, lastDate };
+    });
+    if (filter === "owing") list = list.filter((rec) => rec.due > 0);
+    list.sort((a, b) => b.due - a.due || b.lastDate.localeCompare(a.lastDate));
+    return list;
+  }, [entries, filter]);
+
+  const totalDue = useMemo(() => entries.filter((e) => !e.paid).reduce((s, e) => s + Number(e.amount || 0), 0), [entries]);
+  const totalPaid = useMemo(() => entries.filter((e) => e.paid).reduce((s, e) => s + Number(e.amount || 0), 0), [entries]);
+
+  const personEntries = useMemo(() => {
+    if (!selectedPerson) return [];
+    const key = selectedPerson.trim().toLowerCase();
+    return entries.filter((e) => (e.personName || "").trim().toLowerCase() === key).sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+  }, [entries, selectedPerson]);
+
+  const personFolder = folders.find((rec) => rec.key === (selectedPerson || "").trim().toLowerCase());
+
+  function renderForm() {
+    return (
+      <div className="mtt-sheet-backdrop" onClick={closeForm}>
+        <div className="mtt-sheet" onClick={(ev) => ev.stopPropagation()}>
+          <div className="mtt-sheet-handle" />
+          <h3>{editId ? t("edit") : addLabel}</h3>
+          <label>{t("due_person_name_label")}
+            <input type="text" value={f.personName} onChange={(e) => setF({ ...f, personName: e.target.value })} placeholder={t("due_person_name_placeholder")} />
+          </label>
+          <label>{t("due_item_label")}
+            <input type="text" value={f.itemName} onChange={(e) => setF({ ...f, itemName: e.target.value })} placeholder={t("due_item_placeholder")} />
+          </label>
+          <label>{t("date")}
+            <input type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} />
+          </label>
+          <label>{amountLabel}
+            <input type="number" inputMode="decimal" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} placeholder="৳ 0" />
+          </label>
+          <label>{t("due_phone_label")}
+            <input type="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder={t("due_phone_placeholder")} />
+          </label>
+          <div className="mtt-sheet-actions">
+            <button className="mtt-btn-secondary" onClick={closeForm}>{t("cancel")}</button>
+            <button className="mtt-btn-primary" onClick={save}>{t("save")}</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (selectedPerson) {
+    return (
+      <>
+        <button className="mtt-back-inline" onClick={() => setSelectedPerson(null)}>
+          <ArrowLeft size={15} /> {t("due_folders_title")}
+        </button>
+        <div className="mtt-person-header">
+          <div className="mtt-avatar" style={{ background: avatarColor(selectedPerson) }}>{selectedPerson.trim().charAt(0).toUpperCase()}</div>
+          <div>
+            <h3>{selectedPerson}</h3>
+            {personFolder?.phone && (
+              <a className="mtt-call-link" href={`tel:${personFolder.phone}`}><Phone size={12} /> {personFolder.phone} · {t("call_action")}</a>
+            )}
+          </div>
+        </div>
+        <div className="mtt-stats-row">
+          <StatChip label={t("stat_total_due")} value={fmtTaka(personFolder ? personFolder.due : 0)} tone="rust" />
+          <StatChip label={t("stat_paid")} value={fmtTaka(personFolder ? personFolder.paidSum : 0)} tone="success" />
+        </div>
+        <div className="mtt-list">
+          {personEntries.map((e) => (
+            <EntryCard
+              key={e.id}
+              entry={{ ...e, name: e.itemName, note: e.phone ? `${t("due_phone_label")}: ${e.phone}` : "" }}
+              cfg={{ groupTotal: false, hasPaid: true }}
+              onEdit={() => openEdit(e)}
+              onDelete={() => setConfirmId(e.id)}
+              confirm={confirmId === e.id}
+              onConfirmYes={() => remove(e.id)}
+              onConfirmNo={() => setConfirmId(null)}
+              onTogglePaid={() => togglePaid(e.id)}
+            />
+          ))}
+        </div>
+        <button className="mtt-fab" onClick={openAdd} aria-label={addLabel}><Plus size={22} /></button>
+        {formOpen && renderForm()}
+      </>
+    );
+  }
+
+  return (
+    <>
+      <div className="mtt-stats-row">
+        {extraTopStat && <StatChip label={extraTopStat.label} value={extraTopStat.value} tone={extraTopStat.tone || cfg.tone} wide />}
+        <StatChip label={t("stat_total_due")} value={fmtTaka(totalDue)} tone="rust" />
+        <StatChip label={t("stat_paid")} value={fmtTaka(totalPaid)} tone="success" />
+      </div>
+      <div className="mtt-filter-row">
+        {["owing", "all"].map((k) => (
+          <button key={k} className={`mtt-filter-btn ${filter === k ? "active" : ""}`} onClick={() => setFilter(k)}>
+            {k === "owing" ? t("due_folder_filter_owing") : t("due_folder_filter_all")}
+          </button>
+        ))}
+      </div>
+      <div className="mtt-list">
+        {folders.length === 0 && (
+          <div className="mtt-empty">
+            <Users size={26} style={{ color: "#A5ADA9", marginBottom: "4px" }} />
+            <p>{t("due_no_people")}</p>
+            <p className="mtt-dev-muted" style={{ marginTop: "-6px" }}>{t("due_add_person_first")}</p>
+            <button onClick={openAdd}><Plus size={16} /> {addLabel}</button>
+          </div>
+        )}
+        {folders.map((rec) => (
+          <button key={rec.key} className="mtt-folder-card" onClick={() => setSelectedPerson(rec.name)}>
+            <div className="mtt-avatar" style={{ background: avatarColor(rec.name) }}>{rec.name.charAt(0).toUpperCase()}</div>
+            <div className="mtt-folder-info">
+              <div className="mtt-folder-name">{rec.name}</div>
+              <div className="mtt-folder-meta">{rec.count} {t("due_folder_entries")}</div>
+            </div>
+            <div className="mtt-folder-side">
+              {rec.due > 0 ? (
+                <span className="mtt-folder-amount">{fmtTaka(rec.due)}</span>
+              ) : (
+                <span className="mtt-folder-settled">{t("due_folder_all_settled")}</span>
+              )}
+              <ChevronRight size={16} />
+            </div>
+          </button>
+        ))}
+      </div>
+      <button className="mtt-fab" onClick={openAdd} aria-label={addLabel}><Plus size={22} /></button>
+      {formOpen && renderForm()}
+    </>
+  );
+}
+
+function StockSection({ entries, onChange }) {
+  const { t } = useLang();
+  const [q, setQ] = useState("");
+  const [formOpen, setFormOpen] = useState(false);
+  const [editId, setEditId] = useState(null);
+  const [confirmId, setConfirmId] = useState(null);
+  const [f, setF] = useState({ name: "", quantity: "", price: "" });
+
+  function openAdd() { setF({ name: "", quantity: "", price: "" }); setEditId(null); setFormOpen(true); }
+  function openEdit(item) { setF({ name: item.name, quantity: String(item.quantity), price: String(item.price) }); setEditId(item.id); setFormOpen(true); }
+  function save() {
+    if (!f.name.trim()) return;
+    let next;
+    if (editId) next = entries.map((e) => (e.id === editId ? { ...e, name: f.name.trim(), quantity: Number(f.quantity) || 0, price: Number(f.price) || 0 } : e));
+    else next = [{ id: uid(), name: f.name.trim(), quantity: Number(f.quantity) || 0, price: Number(f.price) || 0 }, ...entries];
+    onChange(next);
+    setFormOpen(false);
+    setEditId(null);
+  }
+  function remove(id) { onChange(entries.filter((e) => e.id !== id)); setConfirmId(null); }
+
+  const filtered = useMemo(() => {
+    const list = [...entries].sort((a, b) => a.name.localeCompare(b.name));
+    if (!q.trim()) return list;
+    return list.filter((e) => e.name.toLowerCase().includes(q.toLowerCase()));
+  }, [entries, q]);
+
+  return (
+    <>
+      <div className="mtt-stock-search">
+        <Search size={16} />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("stock_search_placeholder")} />
+        {q && <button onClick={() => setQ("")} aria-label={t("cancel")}><X size={14} /></button>}
+      </div>
+      <div className="mtt-stat-chip tone-brass wide" style={{ marginBottom: "12px" }}>
+        <span className="mtt-stat-label">{t("stock_total")}</span>
+        <span className="mtt-stat-value">{toBn(entries.length)} {t("stock_types_suffix")}</span>
+      </div>
+      <div className="mtt-list">
+        {filtered.length === 0 && <EmptyState addLabel={t("stock_add_title")} onAdd={openAdd} />}
+        {filtered.map((item) => (
+          <div key={item.id} className="mtt-stock-card">
+            <div className="mtt-stock-info">
+              <div className="mtt-stock-name">{item.name}</div>
+              <div className="mtt-stock-meta">
+                <span className={`mtt-qty-badge ${item.quantity <= 10 ? "low" : ""}`}>{t("stock_qty_prefix")} {toBn(item.quantity)}</span>
+                <span className="mtt-price">{fmtTaka(item.price)}</span>
+              </div>
+            </div>
+            <div className="mtt-entry-actions">
+              <button onClick={() => openEdit(item)} aria-label={t("edit")}><Pencil size={16} /></button>
+              <button onClick={() => setConfirmId(item.id)} aria-label={t("delete")}><Trash2 size={16} /></button>
+            </div>
+            {confirmId === item.id && (
+              <div className="mtt-confirm-row">
+                <span>{t("delete_confirm")}</span>
+                <button onClick={() => remove(item.id)}>{t("yes")}</button>
+                <button onClick={() => setConfirmId(null)}>{t("no")}</button>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+      <button className="mtt-fab" onClick={openAdd} aria-label={t("stock_add_title")}><Plus size={22} /></button>
+      {formOpen && (
+        <div className="mtt-sheet-backdrop" onClick={() => setFormOpen(false)}>
+          <div className="mtt-sheet" onClick={(ev) => ev.stopPropagation()}>
+            <div className="mtt-sheet-handle" />
+            <h3>{editId ? t("stock_edit_title") : t("stock_add_title")}</h3>
+            <label>{t("stock_name_label")}
+              <input type="text" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder={t("stock_name_placeholder")} />
+            </label>
+            <label>{t("stock_qty_label")}
+              <input type="number" value={f.quantity} onChange={(e) => setF({ ...f, quantity: e.target.value })} placeholder="0" />
+            </label>
+            <label>{t("stock_price_label")}
+              <input type="number" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} placeholder="৳ 0" />
+            </label>
+            <div className="mtt-sheet-actions">
+              <button className="mtt-btn-secondary" onClick={() => setFormOpen(false)}>{t("cancel")}</button>
+              <button className="mtt-btn-primary" onClick={save}>{t("save")}</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+function InfoSection({ value, onChange }) {
+  const { t } = useLang();
+  const [text, setText] = useState(value || "");
+  useEffect(() => { setText(value || ""); }, [value]);
+  function save() { onChange(text); }
+  return (
+    <div className="mtt-info-wrap">
+      <p className="mtt-info-hint">{t("info_hint")}</p>
+      <textarea className="mtt-info-textarea" rows={10} value={text} onChange={(e) => setText(e.target.value)} placeholder={t("info_placeholder")} />
+      <button className="mtt-btn-primary" onClick={save}>{t("save")}</button>
+    </div>
+  );
+}
+
+function DeveloperSection() {
+  const { t } = useLang();
+  return (
+    <div className="mtt-dev-wrap">
+      <div className="mtt-dev-avatar"><Code2 size={26} /></div>
+      <h3 className="mtt-dev-title">{t("dev_header")}</h3>
+
+      <div className="mtt-dev-row"><span>{t("dev_developed_by_label")}</span><strong>Rasedujjaman Shifat</strong></div>
+      <div className="mtt-dev-row"><span>{t("dev_category_label")}</span><strong>{t("dev_category_value")}</strong></div>
+
+      <div className="mtt-dev-block">
+        <h4>{t("dev_welcome_title")}</h4>
+        <p>{t("dev_welcome_text")}</p>
+        <p className="mtt-dev-muted">{t("dev_feedback_text")}</p>
+      </div>
+
+      <div className="mtt-dev-block">
+        <h4>{t("dev_contact_title")}</h4>
+        <div className="mtt-dev-contact-row"><Mail size={15} /> <span>{t("dev_support_email_label")}: skshifat461@gmail.com</span></div>
+        <div className="mtt-dev-contact-row"><Info size={15} /> <span>{t("dev_app_version_label")}: 1.0.0</span></div>
+      </div>
+
+      <p className="mtt-dev-tagline"><Heart size={13} /> {t("dev_extra_tagline")}</p>
+      <p className="mtt-dev-muted mtt-dev-note">{t("dev_extra_note")}</p>
+      <p className="mtt-dev-copyright">{t("dev_copyright")}</p>
+    </div>
+  );
+}
+
+function MenuSheet({ open, onClose, lang, setLang, onGoShopInfo, onGoDeveloper, onRefresh }) {
+  const { t } = useLang();
+  if (!open) return null;
+  return (
+    <div className="mtt-sheet-backdrop" onClick={onClose}>
+      <div className="mtt-sheet" onClick={(ev) => ev.stopPropagation()}>
+        <div className="mtt-sheet-handle" />
+        <h3>{t("menu_title")}</h3>
+
+        <div className="mtt-menu-lang-row">
+          <span><Globe size={15} /> {t("menu_language")}</span>
+          <div className="mtt-type-toggle">
+            <button type="button" className={lang === "en" ? "active" : ""} onClick={() => setLang("en")}>English</button>
+            <button type="button" className={lang === "bn" ? "active" : ""} onClick={() => setLang("bn")}>বাংলা</button>
+          </div>
+        </div>
+
+        <button className="mtt-menu-row" onClick={() => { onGoShopInfo(); onClose(); }}>
+          <Store size={18} /> <span>{t("menu_shop_info")}</span> <ChevronRight size={16} className="mtt-menu-row-chevron" />
+        </button>
+        <button className="mtt-menu-row" onClick={() => { onGoDeveloper(); onClose(); }}>
+          <Code2 size={18} /> <span>{t("menu_developer")}</span> <ChevronRight size={16} className="mtt-menu-row-chevron" />
+        </button>
+        <button className="mtt-menu-row" onClick={() => { onRefresh(); onClose(); }}>
+          <RefreshCw size={18} /> <span>{t("menu_refresh")}</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- main app ---------- */
+function App() {
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [view, setView] = useState("home");
+  const [query, setQuery] = useState("");
+  const [toast, setToast] = useState(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [lang, setLangState] = useState(() => {
+    try { return localStorage.getItem(LANG_KEY) || "en"; } catch { return "en"; }
+  });
+  const toastTimer = useRef(null);
+
+  const t = useCallback((key) => (STRINGS[lang] && STRINGS[lang][key]) || STRINGS.en[key] || key, [lang]);
+
+  function setLang(next) {
+    setLangState(next);
+    try { localStorage.setItem(LANG_KEY, next); } catch {}
+  }
+
+  function flashToast(msg, tone) {
+    setToast({ msg, tone });
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), 1700);
+  }
+
+  const loadAll = useCallback(async (opts = {}) => {
+    if (!opts.silent) setLoading(true);
+    const entries = await Promise.all(
+      Object.entries(STORAGE_KEYS).map(async ([stateKey, storageKey]) => {
+        const fallback = stateKey === "shopInfo" ? "" : [];
+        const val = await loadKey(storageKey, fallback);
+        return [stateKey, val];
+      })
+    );
+    setData(Object.fromEntries(entries));
+    if (!opts.silent) setLoading(false);
+    if (opts.announce) flashToast(t("toast_data_loaded"), "ok");
+  }, [t]);
+
+  useEffect(() => { loadAll(); }, [loadAll]);
+
+  const updateSection = useCallback((stateKey, newVal) => {
+    setData((prev) => ({ ...prev, [stateKey]: newVal }));
+    const attempt = (tries) =>
+      saveKey(STORAGE_KEYS[stateKey], newVal).then((ok) => {
+        if (ok) {
+          flashToast(t("toast_saved"), "ok");
+        } else if (tries > 0) {
+          attempt(tries - 1);
+        } else {
+          flashToast(t("toast_save_failed"), "error");
+        }
+      });
+    attempt(2);
+  }, [t]);
+
+  const handleDuePaidLinked = useCallback((dueEntry, targetKey, toastKey) => {
+    setData((prev) => {
+      const who = dueEntry.personName ? " — " + dueEntry.personName : "";
+      const what = dueEntry.itemName ? ` (${dueEntry.itemName})` : "";
+      const newSaleEntry = {
+        id: uid(),
+        date: todayStr(),
+        name: `${t("due_paid_note_prefix")}${who}${what}`,
+        type: "",
+        amount: Number(dueEntry.amount) || 0,
+        note: "",
+        paid: false,
+        isTotal: false,
+      };
+      const nextList = [newSaleEntry, ...(prev[targetKey] || [])];
+      saveKey(STORAGE_KEYS[targetKey], nextList).then((ok) =>
+        flashToast(ok ? t(toastKey) : t("toast_save_failed"), ok ? "ok" : "error")
+      );
+      return { ...prev, [targetKey]: nextList };
+    });
+  }, [t]);
+
+  const handleMedicineDuePaid = useCallback((dueEntry) => handleDuePaidLinked(dueEntry, "medicineSales", "toast_added_to_medicine_sales"), [handleDuePaidLinked]);
+  const handleProductDuePaid = useCallback((dueEntry) => handleDuePaidLinked(dueEntry, "productSales", "toast_added_to_product_sales"), [handleDuePaidLinked]);
+
+  const latestBkashBalance = useMemo(() => {
+    if (!data) return 0;
+    const sorted = [...(data.bkashBalance || [])].sort((a, b) => b.date.localeCompare(a.date));
+    return sorted[0] ? sorted[0].amount : 0;
+  }, [data]);
+
+  const todaySummary = useMemo(() => {
+    if (!data) return null;
+    const d = todayStr();
+    const sumToday = (arr) => (arr || []).filter((e) => e.date === d).reduce((s, e) => s + Number(e.amount || 0), 0);
+    const sales = sumToday(data.productSales) + sumToday(data.medicineSales);
+    const expense = sumToday(data.expenses);
+    const dueTotal = ["bkashDue", "productDue", "medicineDue"].reduce(
+      (s, k) => s + (data[k] || []).filter((e) => !e.paid).reduce((a, e) => a + Number(e.amount || 0), 0),
+      0
+    );
+    const latestBalance = [...(data.bkashBalance || [])].sort((a, b) => b.date.localeCompare(a.date))[0];
+    return { sales, expense, dueTotal, balance: latestBalance ? latestBalance.amount : 0 };
+  }, [data]);
+
+  const searchResults = useMemo(() => {
+    if (!data || !query.trim()) return [];
+    const q = query.trim().toLowerCase();
+    const results = [];
+    TILES.forEach((tile) => {
+      const label = t(`tile_${tile.key}_label`);
+      if (tile.key === "shopInfo") {
+        if ((data.shopInfo || "").toLowerCase().includes(q)) results.push({ tileKey: "shopInfo", label, snippet: data.shopInfo.slice(0, 60) });
+        return;
+      }
+      if (tile.key === "medicineStock") {
+        (data.medicineStock || []).forEach((item) => {
+          if (item.name.toLowerCase().includes(q)) results.push({ tileKey: "medicineStock", label, snippet: `${item.name} · ${t("stock_qty_prefix")} ${toBn(item.quantity)} · ${fmtTaka(item.price)}` });
+        });
+        return;
+      }
+      (data[tile.key] || []).forEach((e) => {
+        const hay = [e.name, e.note, e.type, fmtDate(e.date, lang)].filter(Boolean).join(" ").toLowerCase();
+        if (hay.includes(q)) results.push({ tileKey: tile.key, label, snippet: `${e.name || e.note || e.type || ""} · ${fmtTaka(e.amount)} · ${fmtDate(e.date, lang)}` });
+      });
+    });
+    return results.slice(0, 25);
+  }, [data, query, t, lang]);
+
+  const ctxValue = useMemo(() => ({ lang, t }), [lang, t]);
+
+  if (loading) {
+    return (
+      <LangContext.Provider value={ctxValue}>
+        <div className="mtt-app mtt-loading">
+          <style>{CSS}</style>
+          <Loader2 className="mtt-spin" size={28} />
+          <p>{t("loading")}</p>
+        </div>
+      </LangContext.Provider>
+    );
+  }
+
+  const activeCfg = LEDGER_CONFIG[view];
+  const activeDueCfg = DUE_CONFIG[view];
+  const topTitle =
+    view === "developer" ? t("menu_developer") :
+    view === "shopInfo" ? t("tile_shopInfo_label") :
+    view === "medicineStock" ? t("tile_medicineStock_label") :
+    view === "bkashBalance" ? t("tile_bkashBalance_label") :
+    activeCfg ? t(activeCfg.titleKey) :
+    activeDueCfg ? t(activeDueCfg.titleKey) : "";
+
+  return (
+    <LangContext.Provider value={ctxValue}>
+      <div className="mtt-app">
+        <style>{CSS}</style>
+
+        {view === "home" ? (
+          <>
+            <div className="mtt-header">
+              <div className="mtt-header-top">
+                <div className="mtt-search-wrap">
+                  <Search size={18} className="mtt-search-icon" />
+                  <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("search_placeholder")} />
+                  {query && <button className="mtt-clear-btn" onClick={() => setQuery("")} aria-label={t("cancel")}><X size={15} /></button>}
+                </div>
+                <button className="mtt-menu-btn" onClick={() => setMenuOpen(true)} aria-label={t("menu_title")}><Menu size={20} /></button>
+              </div>
+              {!query && (
+                <div className="mtt-brand">
+                  <div className="mtt-brand-badge"><Logo size={52} /></div>
+                  <h1>M/S M.T TRADERS</h1>
+                  <p>{t("brand_tagline")}</p>
+                </div>
+              )}
+            </div>
+
+            <div className="mtt-body">
+              {query ? (
+                <div className="mtt-search-results">
+                  {searchResults.length === 0 ? (
+                    <div className="mtt-empty"><p>{t("no_results")}</p></div>
+                  ) : (
+                    searchResults.map((r, i) => (
+                      <button key={i} className="mtt-result-row" onClick={() => { setView(r.tileKey); setQuery(""); }}>
+                        <span className="mtt-result-label">{r.label}</span>
+                        <span className="mtt-result-snippet">{r.snippet}</span>
+                        <ChevronRight size={16} />
+                      </button>
+                    ))
+                  )}
+                </div>
+              ) : (
+                <>
+                  {todaySummary && (
+                    <div className="mtt-today-card">
+                      <h3>{t("today_summary_title")}</h3>
+                      <div className="mtt-today-grid">
+                        <div><span>{t("today_sales")}</span><strong>{fmtTaka(todaySummary.sales)}</strong></div>
+                        <div><span>{t("today_expense")}</span><strong>{fmtTaka(todaySummary.expense)}</strong></div>
+                        <div><span>{t("latest_balance")}</span><strong>{fmtTaka(todaySummary.balance)}</strong></div>
+                        <div><span>{t("total_due")}</span><strong className="rust">{fmtTaka(todaySummary.dueTotal)}</strong></div>
+                      </div>
+                    </div>
+                  )}
+                  <div className="mtt-grid">
+                    {TILES.map((tile, i) => {
+                      const Icon = tile.icon;
+                      return (
+                        <button key={tile.key} className={`mtt-tile tone-${tile.tone}`} style={{ animationDelay: `${i * 45}ms` }} onClick={() => setView(tile.key)}>
+                          <span className="mtt-tile-icon"><Icon size={22} /></span>
+                          <span className="mtt-tile-label">{t(`tile_${tile.key}_label`)}</span>
+                          <span className="mtt-tile-sub">{t(`tile_${tile.key}_sub`)}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="mtt-topbar">
+              <button className="mtt-back-btn" onClick={() => setView("home")} aria-label={t("cancel")}><ArrowLeft size={20} /></button>
+              <h2>{topTitle}</h2>
+            </div>
+            <div className="mtt-body">
+              {view === "shopInfo" && <InfoSection value={data.shopInfo} onChange={(v) => updateSection("shopInfo", v)} />}
+              {view === "developer" && <DeveloperSection />}
+              {view === "medicineStock" && <StockSection entries={data.medicineStock} onChange={(v) => updateSection("medicineStock", v)} />}
+              {view === "bkashBalance" && (
+                <BalanceSection
+                  entries={data.bkashBalance}
+                  onChange={(v) => updateSection("bkashBalance", v)}
+                  dueEntries={data.bkashDue}
+                  onGotoDue={() => setView("bkashDue")}
+                />
+              )}
+              {activeCfg && (
+                <LedgerSection
+                  cfg={activeCfg}
+                  entries={data[view]}
+                  onChange={(v) => updateSection(view, v)}
+                />
+              )}
+              {activeDueCfg && (
+                <PersonDueSection
+                  cfg={activeDueCfg}
+                  entries={data[view]}
+                  onChange={(v) => updateSection(view, v)}
+                  onPaidTransition={view === "medicineDue" ? handleMedicineDuePaid : view === "productDue" ? handleProductDuePaid : undefined}
+                  extraTopStat={view === "bkashDue" ? { label: t("latest_balance"), value: fmtTaka(latestBkashBalance), tone: "teal" } : undefined}
+                />
+              )}
+            </div>
+          </>
+        )}
+
+        <MenuSheet
+          open={menuOpen}
+          onClose={() => setMenuOpen(false)}
+          lang={lang}
+          setLang={setLang}
+          onGoShopInfo={() => setView("shopInfo")}
+          onGoDeveloper={() => setView("developer")}
+          onRefresh={() => loadAll({ silent: true, announce: true })}
+        />
+
+        {toast && (
+          <div className={`mtt-toast tone-${toast.tone}`}>
+            {toast.tone === "ok" ? <Check size={14} /> : null}
+            {toast.msg}
+          </div>
+        )}
+      </div>
+    </LangContext.Provider>
+  );
+}
+
+/* ---------- styles ---------- */
+const CSS = `
+@import url('https://fonts.googleapis.com/css2?family=Tiro+Bangla:ital@0;1&family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+
+.mtt-app { font-family:'Inter','Hind Siliguri',sans-serif; background:#FAF7F2; min-height:100vh; max-width:480px; margin:0 auto; color:#20302F; position:relative; padding-bottom:40px; }
+.mtt-loading { display:flex; flex-direction:column; align-items:center; justify-content:center; height:100vh; gap:10px; color:#0F5257; }
+.mtt-spin { animation:mtt-spin 1s linear infinite; }
+@keyframes mtt-spin { to{ transform:rotate(360deg);} }
+
+.mtt-header { background:linear-gradient(160deg,#0F5257 0%,#0A3A3E 100%); background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M14 8v12M8 14h12' stroke='%23ffffff' stroke-opacity='0.07' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E"),linear-gradient(160deg,#0F5257 0%,#0A3A3E 100%); background-size:28px 28px,cover; padding:18px 18px 26px; border-radius:0 0 28px 28px; box-shadow:0 8px 24px rgba(15,82,87,0.25); }
+.mtt-header-top { display:flex; align-items:center; gap:10px; }
+.mtt-search-wrap { flex:1; display:flex; align-items:center; gap:8px; background:rgba(255,255,255,0.14); border:1px solid rgba(255,255,255,0.25); border-radius:999px; padding:11px 16px; backdrop-filter:blur(4px); min-width:0; }
+.mtt-search-wrap input { background:transparent; border:none; outline:none; color:#fff; flex:1; font-size:14.5px; font-family:inherit; min-width:0; }
+.mtt-search-wrap input::placeholder { color:rgba(255,255,255,0.65); }
+.mtt-search-icon { color:rgba(255,255,255,0.75); flex-shrink:0; }
+.mtt-clear-btn { background:none; border:none; color:#fff; cursor:pointer; display:flex; flex-shrink:0; }
+.mtt-menu-btn { width:44px; height:44px; border-radius:12px; background:rgba(255,255,255,0.14); border:1px solid rgba(255,255,255,0.25); color:#fff; display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0; }
+
+.mtt-brand { text-align:center; margin-top:20px; animation:mtt-fade-up 0.5s ease both; }
+.mtt-brand-badge { width:60px; height:60px; margin:0 auto 10px; display:flex; align-items:center; justify-content:center; filter:drop-shadow(0 6px 14px rgba(0,0,0,0.25)); }
+.mtt-brand h1 { font-family:'Tiro Bangla',serif; font-size:21px; letter-spacing:1.2px; color:#fff; margin:0; font-weight:400; }
+.mtt-brand p { color:rgba(255,255,255,0.7); font-size:12.5px; margin:4px 0 0; }
+
+.mtt-body { padding:18px 16px 90px; }
+
+.mtt-today-card { background:#fff; border:1px solid #E4DFD5; border-radius:16px; padding:14px 16px; margin-bottom:14px; animation:mtt-fade-up 0.4s ease both; }
+.mtt-today-card h3 { font-family:'Tiro Bangla',serif; font-size:15px; font-weight:400; margin:0 0 10px; color:#0F5257; }
+.mtt-today-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px 14px; }
+.mtt-today-grid > div { display:flex; flex-direction:column; gap:2px; }
+.mtt-today-grid span { font-size:11px; color:#6E7C7A; }
+.mtt-today-grid strong { font-family:'Tiro Bangla',serif; font-size:17px; font-weight:400; color:#20302F; }
+.mtt-today-grid strong.rust { color:#C1503F; }
+
+.mtt-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:8px; }
+.mtt-tile { background:#fff; border:1px solid #E4DFD5; border-radius:16px; padding:16px 8px 12px; display:flex; flex-direction:column; align-items:center; gap:6px; cursor:pointer; text-align:center; animation:mtt-fade-up 0.45s ease both; transition:transform 0.15s ease,box-shadow 0.15s ease; font-family:inherit; }
+.mtt-tile:hover, .mtt-tile:focus-visible { transform:translateY(-3px); box-shadow:0 10px 20px rgba(15,82,87,0.12); outline:2px solid #0F5257; outline-offset:2px; }
+.mtt-tile-icon { width:46px; height:46px; border-radius:14px; display:flex; align-items:center; justify-content:center; }
+.mtt-tile.tone-teal .mtt-tile-icon { background:linear-gradient(145deg,#E4EFEE,#D3E6E4); color:#0F5257; }
+.mtt-tile.tone-rust .mtt-tile-icon { background:linear-gradient(145deg,#FBEAE7,#F6D9D3); color:#C1503F; }
+.mtt-tile.tone-brass .mtt-tile-icon { background:linear-gradient(145deg,#FBF1E1,#F5E2C4); color:#C98A3E; }
+.mtt-tile-label { font-size:12px; font-weight:600; line-height:1.3; }
+.mtt-tile-sub { font-size:10px; color:#6E7C7A; }
+
+@keyframes mtt-fade-up { from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);} }
+
+.mtt-search-results { display:flex; flex-direction:column; gap:8px; margin-top:8px; }
+.mtt-result-row { display:flex; align-items:center; gap:10px; background:#fff; border:1px solid #E4DFD5; border-radius:12px; padding:12px 14px; text-align:left; cursor:pointer; font-family:inherit; width:100%; }
+.mtt-result-label { font-weight:600; font-size:12.5px; color:#0F5257; flex-shrink:0; }
+.mtt-result-snippet { flex:1; font-size:12.5px; color:#6E7C7A; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+.mtt-topbar { position:sticky; top:0; z-index:10; display:flex; align-items:center; gap:12px; background:#FAF7F2; padding:16px; border-bottom:1px solid #E4DFD5; }
+.mtt-back-btn { background:#fff; border:1px solid #E4DFD5; width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:#0F5257; }
+.mtt-topbar h2 { font-size:16px; font-weight:700; margin:0; }
+
+.mtt-stats-row { display:flex; gap:10px; margin-bottom:14px; flex-wrap:wrap; }
+.mtt-stat-chip { flex:1; min-width:120px; border-radius:14px; padding:12px 14px; display:flex; flex-direction:column; gap:2px; }
+.mtt-stat-chip.wide { flex-basis:100%; }
+.mtt-stat-chip.tone-teal { background:#E4EFEE; }
+.mtt-stat-chip.tone-rust { background:#FBEAE7; }
+.mtt-stat-chip.tone-brass { background:#FBF1E1; }
+.mtt-stat-chip.tone-success { background:#E8F3EC; }
+.mtt-stat-label { font-size:11.5px; color:#6E7C7A; }
+.mtt-stat-value { font-family:'Tiro Bangla',serif; font-size:20px; font-weight:400; color:#20302F; }
+
+.mtt-filter-row { display:flex; gap:8px; margin-bottom:12px; }
+.mtt-filter-btn { flex:1; padding:8px; border-radius:10px; border:1px solid #E4DFD5; background:#fff; font-family:inherit; font-size:12.5px; cursor:pointer; color:#6E7C7A; }
+.mtt-filter-btn.active { background:#0F5257; border-color:#0F5257; color:#fff; }
+
+.mtt-list { display:flex; flex-direction:column; gap:10px; }
+.mtt-date-group { display:flex; flex-direction:column; gap:8px; margin-bottom:6px; }
+.mtt-date-heading { display:flex; justify-content:space-between; align-items:center; padding:0 2px; gap:8px; flex-wrap:wrap; }
+.mtt-date-heading span:first-child { font-size:12.5px; font-weight:600; color:#0F5257; }
+.mtt-date-heading-right { display:flex; align-items:center; gap:8px; }
+.mtt-day-paid-btn { display:inline-flex; align-items:center; gap:4px; font-size:10.5px; font-weight:600; padding:4px 9px; border-radius:999px; border:1px solid #E4DFD5; background:#fff; color:#6E7C7A; cursor:pointer; font-family:inherit; white-space:nowrap; }
+.mtt-day-paid-btn.is-paid { background:#E8F3EC; border-color:#E8F3EC; color:#3F8361; }
+.mtt-date-total { font-family:'Tiro Bangla',serif; font-size:14px; color:#C98A3E; }
+
+.mtt-entry-card { position:relative; background:#fff; border:1px solid #E4DFD5; border-radius:14px; padding:12px 14px; display:flex; justify-content:space-between; gap:10px; align-items:flex-start; }
+.mtt-entry-card.is-paid { opacity:0.7; }
+.mtt-entry-top { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:3px; }
+.mtt-entry-date { font-size:11.5px; color:#6E7C7A; }
+.mtt-entry-type { font-size:11px; background:#E4EFEE; color:#0F5257; padding:2px 8px; border-radius:999px; font-weight:600; }
+.mtt-entry-name { font-weight:600; font-size:14px; }
+.mtt-entry-note { font-size:12.5px; color:#6E7C7A; margin-top:2px; }
+.mtt-entry-side { display:flex; flex-direction:column; align-items:flex-end; gap:6px; flex-shrink:0; }
+.mtt-entry-amount { font-family:'Tiro Bangla',serif; font-size:16px; font-weight:400; }
+.mtt-entry-actions { display:flex; gap:4px; }
+.mtt-entry-actions button { background:none; border:none; cursor:pointer; color:#6E7C7A; padding:4px; display:flex; }
+.mtt-entry-actions button:hover { color:#0F5257; }
+
+.mtt-stamp { font-size:10.5px; font-weight:700; padding:3px 9px; border-radius:6px; border:1.5px dashed currentColor; transform:rotate(-3deg); display:inline-block; }
+.mtt-stamp.paid { color:#3F8361; }
+.mtt-stamp.due { color:#C1503F; }
+
+.mtt-confirm-row { position:absolute; inset:0; background:#fff; border-radius:14px; display:flex; align-items:center; justify-content:center; gap:10px; font-size:12.5px; border:1px solid #E4DFD5; }
+.mtt-confirm-row button { border:none; border-radius:8px; padding:6px 12px; font-family:inherit; cursor:pointer; font-size:12px; }
+.mtt-confirm-row button:first-of-type { background:#C1503F; color:#fff; }
+.mtt-confirm-row button:last-of-type { background:#EFEBE3; color:#20302F; }
+
+.mtt-empty { text-align:center; padding:36px 16px; color:#6E7C7A; display:flex; flex-direction:column; align-items:center; gap:12px; }
+.mtt-empty button { display:flex; align-items:center; gap:6px; background:#0F5257; color:#fff; border:none; padding:9px 16px; border-radius:10px; font-family:inherit; cursor:pointer; font-size:13px; }
+
+.mtt-fab { position:fixed; bottom:24px; right:24px; width:52px; height:52px; border-radius:50%; background:#0F5257; color:#fff; border:none; display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:0 10px 24px rgba(15,82,87,0.35); z-index:20; }
+.mtt-fab:hover { background:#0A3A3E; }
+
+.mtt-sheet-backdrop { position:fixed; inset:0; background:rgba(10,25,24,0.45); display:flex; align-items:flex-end; z-index:30; animation:mtt-fade 0.2s ease; }
+@keyframes mtt-fade { from{opacity:0;} to{opacity:1;} }
+.mtt-sheet { background:#FAF7F2; width:100%; max-width:480px; margin:0 auto; border-radius:24px 24px 0 0; padding:10px 20px 24px; animation:mtt-slide-up 0.25s ease; max-height:85vh; overflow-y:auto; }
+@keyframes mtt-slide-up { from{transform:translateY(30px); opacity:0;} to{transform:translateY(0); opacity:1;} }
+.mtt-sheet-handle { width:40px; height:4px; background:#E4DFD5; border-radius:99px; margin:0 auto 14px; }
+.mtt-sheet h3 { font-family:'Tiro Bangla',serif; font-weight:400; font-size:19px; margin:0 0 14px; }
+.mtt-sheet label { display:flex; flex-direction:column; gap:6px; font-size:12.5px; color:#6E7C7A; margin-bottom:12px; font-weight:600; }
+.mtt-sheet input, .mtt-sheet textarea { font-family:inherit; font-size:14.5px; color:#20302F; border:1px solid #E4DFD5; border-radius:10px; padding:10px 12px; background:#fff; resize:vertical; }
+.mtt-sheet input:focus, .mtt-sheet textarea:focus { outline:2px solid #0F5257; outline-offset:1px; border-color:#0F5257; }
+.mtt-type-toggle { display:flex; gap:8px; }
+.mtt-type-toggle button { flex:1; padding:9px; border-radius:10px; border:1px solid #E4DFD5; background:#fff; font-family:inherit; cursor:pointer; font-weight:600; color:#6E7C7A; font-size:13px; }
+.mtt-type-toggle button.active { background:#0F5257; border-color:#0F5257; color:#fff; }
+.mtt-sheet-actions { display:flex; gap:10px; margin-top:6px; }
+.mtt-btn-primary, .mtt-btn-secondary { flex:1; padding:12px; border-radius:12px; border:none; font-family:inherit; font-weight:700; cursor:pointer; font-size:14px; }
+.mtt-btn-primary { background:#0F5257; color:#fff; }
+.mtt-btn-secondary { background:#EFEBE3; color:#20302F; }
+
+.mtt-menu-lang-row { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:16px; }
+.mtt-menu-lang-row > span { display:flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:#20302F; }
+.mtt-menu-lang-row .mtt-type-toggle { width:150px; }
+.mtt-menu-row { width:100%; display:flex; align-items:center; gap:10px; background:#fff; border:1px solid #E4DFD5; border-radius:12px; padding:13px 14px; margin-bottom:10px; font-family:inherit; font-size:14px; font-weight:600; color:#20302F; cursor:pointer; }
+.mtt-menu-row span { flex:1; text-align:left; }
+.mtt-menu-row-chevron { color:#6E7C7A; }
+
+.mtt-dev-wrap { display:flex; flex-direction:column; align-items:center; text-align:center; gap:4px; }
+.mtt-dev-avatar { width:56px; height:56px; border-radius:16px; background:linear-gradient(145deg,#E4EFEE,#D3E6E4); color:#0F5257; display:flex; align-items:center; justify-content:center; margin-bottom:6px; }
+.mtt-dev-title { font-family:'Tiro Bangla',serif; font-weight:400; font-size:18px; margin:0 0 12px; color:#0F5257; }
+.mtt-dev-row { display:flex; justify-content:space-between; width:100%; max-width:320px; padding:8px 0; border-bottom:1px solid #EFEBE3; font-size:13px; }
+.mtt-dev-row span { color:#6E7C7A; }
+.mtt-dev-block { width:100%; max-width:340px; background:#fff; border:1px solid #E4DFD5; border-radius:14px; padding:14px 16px; margin-top:16px; text-align:left; }
+.mtt-dev-block h4 { font-family:'Tiro Bangla',serif; font-weight:400; font-size:14.5px; margin:0 0 8px; color:#0F5257; }
+.mtt-dev-block p { font-size:13px; line-height:1.6; margin:0 0 8px; color:#20302F; }
+.mtt-dev-muted { color:#6E7C7A !important; font-size:12.5px !important; }
+.mtt-dev-contact-row { display:flex; align-items:center; gap:8px; font-size:13px; padding:4px 0; color:#20302F; }
+.mtt-dev-tagline { display:flex; align-items:center; gap:6px; font-size:12.5px; color:#C98A3E; margin:18px 0 4px; font-weight:600; }
+.mtt-dev-note { max-width:320px; }
+.mtt-dev-copyright { font-size:11px; color:#A5ADA9; margin-top:14px; }
+
+.mtt-onboard { min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:32px 24px; background:linear-gradient(160deg,#0F5257 0%,#0A3A3E 100%); text-align:center; }
+.mtt-onboard-logo { width:64px; height:64px; margin-bottom:14px; filter:drop-shadow(0 6px 14px rgba(0,0,0,0.3)); }
+.mtt-onboard-brand { font-family:'Tiro Bangla',serif; color:#fff; font-size:19px; font-weight:400; letter-spacing:1px; margin:0 0 28px; }
+.mtt-onboard-card { background:#fff; border-radius:20px; padding:24px 20px; width:100%; max-width:340px; display:flex; flex-direction:column; align-items:center; gap:4px; }
+.mtt-onboard-icon { color:#0F5257; margin-bottom:6px; }
+.mtt-onboard-card h3 { font-family:'Tiro Bangla',serif; font-weight:400; font-size:17px; margin:0 0 8px; color:#20302F; }
+.mtt-onboard-card p { font-size:12.5px; color:#6E7C7A; line-height:1.6; margin:0 0 14px; }
+.mtt-onboard-input { width:100%; font-family:inherit; font-size:15px; border:1px solid #E4DFD5; border-radius:10px; padding:12px; margin-bottom:12px; text-align:center; box-sizing:border-box; }
+.mtt-onboard-input:focus { outline:2px solid #0F5257; outline-offset:1px; }
+.mtt-onboard-note { font-size:11px !important; color:#A5ADA9 !important; margin-top:12px !important; }
+
+.mtt-linked-card { background:#fff; border:1px solid #E4DFD5; border-radius:14px; padding:12px 14px; margin-bottom:14px; }
+.mtt-linked-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+.mtt-linked-head h4 { font-family:'Tiro Bangla',serif; font-size:13.5px; font-weight:400; margin:0; color:#0F5257; }
+.mtt-linked-head button { display:flex; align-items:center; gap:2px; background:none; border:none; color:#0F5257; font-family:inherit; font-size:11.5px; font-weight:600; cursor:pointer; padding:0; }
+.mtt-linked-row { display:flex; align-items:center; gap:8px; padding:6px 0; border-top:1px solid #F2EFE8; font-size:12px; }
+.mtt-linked-row:first-of-type { border-top:none; }
+.mtt-linked-date { color:#6E7C7A; flex:1; }
+.mtt-linked-amount { font-family:'Tiro Bangla',serif; font-size:13.5px; }
+
+.mtt-stock-search { display:flex; align-items:center; gap:8px; background:#fff; border:1px solid #E4DFD5; border-radius:999px; padding:10px 14px; margin-bottom:12px; color:#6E7C7A; }
+.mtt-stock-search input { border:none; outline:none; flex:1; font-family:inherit; font-size:14px; background:transparent; }
+.mtt-stock-search button { background:none; border:none; cursor:pointer; color:#6E7C7A; display:flex; }
+
+.mtt-back-inline { display:inline-flex; align-items:center; gap:6px; background:none; border:none; color:#0F5257; font-family:inherit; font-size:13px; font-weight:600; cursor:pointer; padding:0; margin-bottom:14px; }
+
+.mtt-avatar { width:42px; height:42px; border-radius:12px; display:flex; align-items:center; justify-content:center; color:#fff; font-family:'Tiro Bangla',serif; font-size:17px; font-weight:700; flex-shrink:0; box-shadow:0 4px 10px rgba(0,0,0,0.15); }
+
+.mtt-person-header { display:flex; align-items:center; gap:12px; margin-bottom:16px; }
+.mtt-person-header h3 { font-family:'Tiro Bangla',serif; font-weight:400; font-size:18px; margin:0; color:#20302F; }
+.mtt-call-link { display:inline-flex; align-items:center; gap:4px; color:#0F5257; font-size:12px; font-weight:600; text-decoration:none; margin-top:2px; }
+
+.mtt-folder-card { width:100%; display:flex; align-items:center; gap:12px; background:#fff; border:1px solid #E4DFD5; border-radius:14px; padding:12px 14px; cursor:pointer; font-family:inherit; text-align:left; transition:transform 0.12s ease, box-shadow 0.12s ease; animation:mtt-fade-up 0.35s ease both; }
+.mtt-folder-card:hover, .mtt-folder-card:active { transform:translateY(-1px); box-shadow:0 8px 16px rgba(15,82,87,0.1); }
+.mtt-folder-info { flex:1; min-width:0; }
+.mtt-folder-name { font-weight:600; font-size:14.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.mtt-folder-meta { font-size:11.5px; color:#6E7C7A; margin-top:2px; }
+.mtt-folder-side { display:flex; align-items:center; gap:6px; flex-shrink:0; color:#6E7C7A; }
+.mtt-folder-amount { font-family:'Tiro Bangla',serif; font-size:15px; color:#C1503F; font-weight:600; }
+.mtt-folder-settled { font-size:11px; background:#E8F3EC; color:#3F8361; padding:3px 9px; border-radius:999px; font-weight:600; }
+
+.mtt-stock-card { position:relative; background:#fff; border:1px solid #E4DFD5; border-radius:14px; padding:12px 14px; display:flex; justify-content:space-between; align-items:center; gap:10px; }
+.mtt-stock-name { font-weight:600; font-size:14px; }
+.mtt-stock-meta { display:flex; gap:10px; margin-top:4px; align-items:center; }
+.mtt-qty-badge { font-size:11px; background:#E4EFEE; color:#0F5257; padding:2px 8px; border-radius:999px; font-weight:600; }
+.mtt-qty-badge.low { background:#FBEAE7; color:#C1503F; }
+.mtt-price { font-family:'Tiro Bangla',serif; font-size:13.5px; color:#C98A3E; }
+
+.mtt-pill { font-size:10.5px; font-weight:700; padding:3px 9px; border-radius:999px; display:inline-flex; align-items:center; gap:3px; }
+.mtt-dual-field { display:flex; gap:10px; margin-bottom:12px; }
+.mtt-dual-field label { flex:1; margin-bottom:0; }
+.mtt-pill.pill-shortage { background:#FBEAE7; color:#C1503F; }
+.mtt-pill.pill-profit { background:#E8F3EC; color:#3F8361; }
+
+.mtt-info-wrap { display:flex; flex-direction:column; gap:12px; }
+.mtt-info-hint { font-size:12.5px; color:#6E7C7A; margin:0; }
+.mtt-info-textarea { font-family:inherit; font-size:14.5px; border:1px solid #E4DFD5; border-radius:14px; padding:14px; background:#fff; resize:vertical; line-height:1.6; }
+.mtt-info-textarea:focus { outline:2px solid #0F5257; outline-offset:1px; }
+
+.mtt-toast { position:fixed; left:50%; bottom:90px; transform:translateX(-50%); background:#20302F; color:#fff; padding:10px 18px; border-radius:999px; font-size:12.5px; font-weight:600; z-index:40; box-shadow:0 8px 20px rgba(0,0,0,0.25); display:flex; align-items:center; gap:6px; animation:mtt-toast-in 0.25s ease; max-width:88%; text-align:center; }
+.mtt-toast.tone-error { background:#C1503F; }
+@keyframes mtt-toast-in { from{opacity:0; transform:translateX(-50%) translateY(8px);} to{opacity:1; transform:translateX(-50%) translateY(0);} }
+
+.mtt-tile, .mtt-folder-card, .mtt-fab, .mtt-btn-primary, .mtt-btn-secondary, .mtt-menu-row, .mtt-stock-card, .mtt-day-paid-btn, .mtt-filter-btn, .mtt-type-toggle button, .mtt-result-row { transition: transform 0.15s cubic-bezier(.34,1.56,.64,1), box-shadow 0.15s ease, background 0.15s ease, color 0.15s ease, border-color 0.15s ease; }
+.mtt-tile:active, .mtt-folder-card:active, .mtt-fab:active, .mtt-btn-primary:active, .mtt-menu-row:active, .mtt-stock-card:active { transform: scale(0.96); }
+.mtt-stat-chip { transition: background 0.2s ease; }
+.mtt-entry-card, .mtt-linked-card, .mtt-dev-block, .mtt-today-card { animation: mtt-fade-up 0.35s ease both; }
+
+@media (prefers-reduced-motion:reduce) { .mtt-app *, .mtt-app *::before, .mtt-app *::after { animation:none !important; transition:none !important; } }
+`;
+
+createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
